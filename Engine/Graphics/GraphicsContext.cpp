@@ -1,5 +1,6 @@
 #include "GraphicsContext.h"
-#include "../Core/Win32Window.h"
+#include "Core/Win32Window.h"
+#include "Core/Common.h"
 
 namespace Craft
 {
@@ -9,28 +10,26 @@ namespace Craft
 	GraphicsContext::~GraphicsContext()
 	{
 		// 자원 해제.
-		if (device)
-		{
-			// Release 함수를 통해서 자원 해제.
-			device->Release();
-			device = nullptr;
-		}
-
-		if (context)
-		{
-			// Release 함수를 통해서 자원 해제.
-			context->Release();
-			context = nullptr;
-		}
-
-		if (swapChain)
-		{
-			// Release 함수를 통해서 자원 해제.
-			swapChain->Release();
-			swapChain = nullptr;
-		}
+		SafeRelease(device);
+		SafeRelease(context);
+		SafeRelease(swapChain);
 	}
-	void GraphicsContext::Initialize(uint32_t width, uint32_t height, const Win32Window& window)
+	void GraphicsContext::Initialize(const Win32Window& window)
+	{
+		// 멤버 변수 설정.
+		width = window.Width();
+		height = window.Height();
+
+		// 장치 생성.
+		CreateDevice();
+
+		// SwapChain 생성.
+		CreateSwapChain(window);
+
+		// 뷰포트 생성.
+		CreateViewport(window);
+	}
+	void GraphicsContext::CreateDevice()
 	{
 		// 플래그 지정.
 		uint32_t flag = 0;
@@ -50,7 +49,7 @@ namespace Craft
 		// 장치 생성.
 		// Device / DeviceContext 생성.
 		/*
-		    IDXGIAdapter* pAdapter,
+			IDXGIAdapter* pAdapter,
 			D3D_DRIVER_TYPE DriverType,
 			HMODULE Software,
 			UINT Flags,
@@ -82,13 +81,15 @@ namespace Craft
 			__debugbreak();
 			return;
 		}
-
+	}
+	void GraphicsContext::CreateSwapChain(const Win32Window& window)
+	{
 		// SwapChain
 		// 스왑체인 생성해주는 객체 얻어오기.
 		IDXGIFactory* factory = nullptr;
-		result = CreateDXGIFactory(
-			__uuidof(IDXGIFactory), 
-			reinterpret_cast<void**>(& factory)
+		HRESULT result = CreateDXGIFactory(
+			__uuidof(IDXGIFactory),
+			reinterpret_cast<void**>(&factory)
 		);
 
 		// 예외 처리.
@@ -145,12 +146,11 @@ namespace Craft
 		}
 
 		// 팩토리 객체 해제.
-		if (factory)
-		{
-			factory->Release();
-			factory = nullptr;
-		}
+		SafeRelease(factory);
+	}
 
+	void GraphicsContext::CreateViewport(const Win32Window& window)
+	{
 		// 뷰포트 생성.
 		viewport.TopLeftX = 0.0f;
 		viewport.TopLeftY = 0.0f;
